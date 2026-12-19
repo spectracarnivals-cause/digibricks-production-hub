@@ -1,0 +1,858 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Digibricks Production Hub</title>
+<meta name="claude:search" content="A studio production tracker where every department logs shot-level tasks, daily artist updates, supervisor approvals, spillover reasons and client feedback into one shared database. A studio overview rolls the data up into department performance, project health, red flags and artist workload. Similar to a VFX pipeline tracker such as ShotGrid or ftrack.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky slate-style header with tabs; each tab is a toolbar + scannable tables; editing happens in a modal sheet. */
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --surface-2:#eceef3; --line:#d9dce5; --fg:#161a24; --muted:#5d6478;
+  --accent:#2f4fd8; --accent-ink:#ffffff; --accent-soft:#e3e8fc;
+  --red:#c62f2f; --red-soft:#fbe4e2; --amber:#a86400; --amber-soft:#fdf0d8; --green:#1d7a46; --green-soft:#dff3e7; --grey-soft:#e9ebf0;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10131a; --surface:#171b24; --surface-2:#1f2430; --line:#2c3240; --fg:#e7e9ef; --muted:#9aa1b3;
+  --accent:#7f96ff; --accent-ink:#0d1020; --accent-soft:#232c52;
+  --red:#ff7b72; --red-soft:#3a1d1f; --amber:#f0b44c; --amber-soft:#3a2c14; --green:#5fd394; --green-soft:#16301f; --grey-soft:#262b36;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10131a; --surface:#171b24; --surface-2:#1f2430; --line:#2c3240; --fg:#e7e9ef; --muted:#9aa1b3;
+  --accent:#7f96ff; --accent-ink:#0d1020; --accent-soft:#232c52;
+  --red:#ff7b72; --red-soft:#3a1d1f; --amber:#f0b44c; --amber-soft:#3a2c14; --green:#5fd394; --green-soft:#16301f; --grey-soft:#262b36;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:24px;letter-spacing:.02em;margin:0;text-transform:uppercase}
+.brand span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.who select{max-width:220px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{font-family:var(--f-display);font-size:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 12px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--fg)}
+main{padding-block:20px 60px}
+section.view{display:flex;flex-direction:column;gap:20px}
+h2{font-family:var(--f-display);font-weight:600;font-size:20px;letter-spacing:.03em;text-transform:uppercase;margin:0;text-wrap:balance}
+h3{font-size:13px;font-weight:600;margin:0;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;min-width:0}
+textarea{resize:vertical;min-height:60px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.good{background:var(--green-soft);color:var(--green);border-color:transparent}
+.btn.warn{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 8px;font-size:12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar .grow{flex:1 1 180px}
+.head-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--f-display);font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi.red b{color:var(--red)} .kpi.amber b{color:var(--amber)} .kpi.green b{color:var(--green)}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover td{background:var(--surface-2)}
+.rag{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.rag.red{background:var(--red)} .rag.amber{background:var(--amber)} .rag.green{background:var(--green)} .rag.done{background:var(--muted)}
+td.stripe{padding:0;width:4px}
+td.stripe.red{background:var(--red)} td.stripe.amber{background:var(--amber)} td.stripe.green{background:var(--green)} td.stripe.done{background:var(--line)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--grey-soft);color:var(--muted);white-space:nowrap}
+.chip.red{background:var(--red-soft);color:var(--red)} .chip.amber{background:var(--amber-soft);color:var(--amber)} .chip.green{background:var(--green-soft);color:var(--green)} .chip.blue{background:var(--accent-soft);color:var(--accent)}
+.bar{height:6px;background:var(--grey-soft);border-radius:3px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--grey-soft);min-width:90px}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--fg);margin-bottom:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.step{border:1px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.step.done{border-style:solid;background:var(--green-soft)}
+.step .n{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.hbar{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 36px;gap:8px;align-items:center;font-size:13px}
+.hbar .bar{height:10px}
+.note{font-size:12px;color:var(--muted)}
+.status-line{font-size:12px;color:var(--amber);padding:6px 0}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);padding:0;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(10,12,20,.5)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
+.dlg-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
+.dlg-body{padding:16px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+.dlg-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.dlg-foot .msg{margin-right:auto;font-size:12px;color:var(--red)}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px 14px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px 14px}
+fieldset[disabled]{opacity:.6}
+legend{font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding:0 6px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+label.f.wide{grid-column:1/-1}
+label.f input,label.f select,label.f textarea{color:var(--fg);font-size:13px}
+.hist{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:13px;z-index:50;max-width:calc(100vw - 32px)}
+.signoff{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media (max-width:560px){.brand h1{font-size:20px}.kpi b{font-size:28px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand"><h1>Digibricks Production Hub</h1><span id="today-label"></span></div>
+      <label class="who" for="me-select">You are
+        <select id="me-select"><option value="">Choose your name…</option></select>
+      </label>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-view="overview" aria-selected="true">Studio overview</button>
+      <button role="tab" data-view="tasks" aria-selected="false">Shot tasks</button>
+      <button role="tab" data-view="daily" aria-selected="false">Daily log</button>
+      <button role="tab" data-view="issues" aria-selected="false">Issues &amp; feedback</button>
+      <button role="tab" data-view="setup" aria-selected="false">Projects &amp; team</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="conn" class="status-line" hidden></div>
+
+  <!-- OVERVIEW -->
+  <section class="view" id="view-overview">
+    <div class="head-row">
+      <h2>Studio overview</h2>
+      <div class="toolbar">
+        <select id="ov-project" aria-label="Project filter"><option value="">All active projects</option></select>
+        <button class="btn" id="ov-export">Export all data (CSV)</button>
+      </div>
+    </div>
+    <div id="ov-setup" class="panel" hidden></div>
+    <div class="kpis" id="ov-kpis"></div>
+    <div class="panel">
+      <div class="head-row"><h3>Department performance</h3>
+        <div class="legend"><span><i style="background:var(--green)"></i>Approved</span><span><i style="background:var(--accent)"></i>Pending review</span><span><i style="background:var(--muted)"></i>In work</span><span><i style="background:var(--red)"></i>Overdue</span></div></div>
+      <div class="tablebox"><table><thead><tr><th>Department</th><th class="r">Allocated</th><th class="r">In work</th><th class="r">Review</th><th class="r">Approved</th><th class="r">Overdue</th><th class="r">Spillover</th><th class="r">First-pass</th><th class="r">Rework</th><th>Mix</th><th>Today's log</th></tr></thead><tbody id="ov-depts"></tbody></table></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Project health</h3>
+        <div class="tablebox"><table><thead><tr><th></th><th>Project</th><th>Due</th><th class="r">Shots</th><th>Progress</th><th class="r">Overdue</th></tr></thead><tbody id="ov-projects"></tbody></table></div>
+        <p class="note">Progress = approved effort points ÷ planned effort points (complexity 1–5 per task).</p>
+      </div>
+      <div class="panel"><h3>Red flags</h3>
+        <div class="tablebox"><table><thead><tr><th></th><th>Item</th><th>Owner</th><th>Why</th><th>Next action</th></tr></thead><tbody id="ov-flags"></tbody></table></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Spillover reasons</h3><div id="ov-spill" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      <div class="panel"><h3>Artist workload</h3>
+        <div class="tablebox"><table><thead><tr><th>Artist</th><th>Dept</th><th class="r">Open tasks</th><th class="r">Est. hrs open</th><th class="r">Overdue</th><th class="r">Approved</th><th class="r">First-pass</th></tr></thead><tbody id="ov-artists"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section class="view" id="view-tasks" hidden>
+    <div class="head-row">
+      <h2>Shot tasks</h2>
+      <div class="toolbar"><button class="btn" id="t-bulk">Add shot list</button><button class="btn primary" id="t-new">New task</button></div>
+    </div>
+    <div class="toolbar">
+      <input class="grow" id="t-search" type="search" placeholder="Search shot, task, artist, remarks…" aria-label="Search tasks">
+      <select id="t-dept" aria-label="Department"><option value="">All departments</option></select>
+      <select id="t-project" aria-label="Project"><option value="">All projects</option></select>
+      <select id="t-artist" aria-label="Artist"><option value="">All artists</option></select>
+      <select id="t-status" aria-label="Status">
+        <option value="">Any status</option><option value="open">Open (not approved)</option><option value="mine">Assigned to me</option><option value="review">Awaiting supervisor review</option><option value="overdue">Overdue</option><option value="blocked">Blocked</option><option value="client">Client pending</option><option value="approved">Approved</option>
+      </select>
+    </div>
+    <div class="tablebox"><table><thead><tr><th></th><th>Shot ID</th><th>Project</th><th>Dept</th><th>Task</th><th>Artist</th><th>Pri</th><th>Due</th><th>Progress</th><th>Artist status</th><th>Supervisor</th><th>Client</th></tr></thead><tbody id="t-body"></tbody></table></div>
+    <p class="note" id="t-count"></p>
+  </section>
+
+  <!-- DAILY -->
+  <section class="view" id="view-daily" hidden>
+    <div class="head-row">
+      <h2>Daily log</h2>
+      <div class="toolbar">
+        <input type="date" id="d-date" aria-label="Date">
+        <select id="d-dept" aria-label="Department"></select>
+      </div>
+    </div>
+    <div class="kpis" id="d-kpis"></div>
+    <div class="tablebox"><table><thead><tr><th>Artist</th><th>Attendance</th><th>Project</th><th>Shot / task worked</th><th class="r">Hours</th><th>Update / blocker</th><th></th></tr></thead><tbody id="d-body"></tbody></table></div>
+    <div class="panel">
+      <h3>Supervisor daily sign-off</h3>
+      <div id="d-signoff-state" class="note"></div>
+      <div class="signoff">
+        <label><input type="checkbox" id="d-verified"> Daily output verified</label>
+        <label><input type="checkbox" id="d-exceptions"> Exceptions reviewed</label>
+        <label>Reallocation required <select id="d-realloc"><option>No</option><option>Yes</option></select></label>
+      </div>
+      <textarea id="d-signoff-notes" placeholder="Notes for production: exceptions, reallocations, support needed"></textarea>
+      <div class="toolbar"><button class="btn primary" id="d-signoff-btn">Sign off this day</button><span class="note" id="d-signoff-hint"></span></div>
+    </div>
+  </section>
+
+  <!-- ISSUES -->
+  <section class="view" id="view-issues" hidden>
+    <div class="head-row">
+      <h2>Issues &amp; client feedback</h2>
+      <div class="toolbar"><button class="btn primary" id="i-new">Log issue or feedback</button></div>
+    </div>
+    <div class="toolbar">
+      <select id="i-type" aria-label="Type"><option value="">All types</option></select>
+      <select id="i-dept" aria-label="Department"><option value="">All departments</option></select>
+      <select id="i-status" aria-label="Status"><option value="open">Open items</option><option value="">All items</option><option value="Resolved">Resolved</option></select>
+    </div>
+    <div class="tablebox"><table><thead><tr><th></th><th>ID</th><th>Type</th><th>Project / shot</th><th>Dept</th><th>Description</th><th>Owner</th><th>Raised</th><th>Due</th><th>Status</th><th>Client</th></tr></thead><tbody id="i-body"></tbody></table></div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="view" id="view-setup" hidden>
+    <div class="grid2">
+      <div class="panel">
+        <div class="head-row"><h2>Projects</h2><button class="btn primary" id="p-new">Add project</button></div>
+        <div class="tablebox"><table><thead><tr><th>Code</th><th>Project</th><th>Client</th><th>Due</th><th>Status</th></tr></thead><tbody id="p-body"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="head-row"><h2>Team</h2><button class="btn primary" id="a-new">Add person</button></div>
+        <div class="toolbar"><select id="a-dept" aria-label="Department"><option value="">All departments</option></select></div>
+        <div class="tablebox"><table><thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Role</th><th>Status</th></tr></thead><tbody id="a-body"></tbody></table></div>
+      </div>
+    </div>
+    <p class="note">Roles decide what each person can do on screen: artists update their own tasks and submit; supervisors allocate, review and sign off; production can do everything. Choose your name at the top right before you work.</p>
+  </section>
+</main>
+
+<dialog id="dlg"><form class="dlg" id="dlg-form" method="dialog" novalidate>
+  <div class="dlg-head"><h2 id="dlg-title"></h2><button type="button" class="btn sm" id="dlg-x">Close</button></div>
+  <div class="dlg-body" id="dlg-body"></div>
+  <div class="dlg-foot" id="dlg-foot"></div>
+</form></dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+/* ---------- constants ---------- */
+const DEPTS=[
+ {code:"PRE",name:"Pre-production",types:["Concept","Character design","Storyboard","Previs"]},
+ {code:"2D",name:"2D",types:["Paint","Cleanup","Design","2D animation"]},
+ {code:"3D",name:"3D",types:["Modelling","Texturing","Rigging","Asset build"]},
+ {code:"BGP",name:"BG Prep / Roto",types:["Roto","Paint","Clean plate","Wire removal","Dust & scratch"]},
+ {code:"TRK",name:"Tracking",types:["2D track","3D camera track","Object track"]},
+ {code:"CMP",name:"Compositing",types:["Shot comp","Integration","Final comp"]},
+ {code:"MTP",name:"Matte Painting",types:["Environment","Set extension"]},
+ {code:"LGT",name:"Lighting / Rendering",types:["Lighting","Rendering","Passes"]},
+ {code:"ANI",name:"Animation",types:["Character animation","Object animation"]},
+ {code:"VRA",name:"VR / AR",types:["VR build","AR build"]},
+ {code:"CLT",name:"Client coordination",types:["Feedback","References","Approvals"]}
+];
+const DEPT=Object.fromEntries(DEPTS.map(d=>[d.code,d]));
+const ROLES=["Artist","Supervisor","Production","Management"];
+const PRIORITY=["Normal","High","Critical"];
+const ARTIST_ST=["Not Started","In Progress","Blocked","Submitted","Done"];
+const REVIEW_ST=["Not Submitted","Pending Review","Approved","Revision Required","Rejected"];
+const CLIENT_ST=["Not Required","Awaiting Client","Client Revision","Client Approved"];
+const SPILL=["Client dependency","Missing reference","Technical issue","Creative revision","Quality issue","Workload","Resource issue","Upstream dependency","Estimation issue","Other"];
+const ATTEND=["Present","Work from home","Half day","Approved leave","Absent","Not allocated"];
+const ISSUE_TYPES=["Client feedback","Missing reference","Upstream dependency","Technical issue","Resource request","Other"];
+const ISSUE_ST=["Open","Acknowledged","In Progress","Resolved"];
+const PROJECT_ST=["Upcoming","Active","On Hold","Delivered"];
+
+/* ---------- state ---------- */
+const S={projects:[],artists:[],tasks:[],issues:[],logs:[]};
+const loaded={projects:false,artists:false,tasks:false,issues:false};
+let db=null, downloads=null, view="overview", logUnsub=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return dstr(d)};
+const fmtD=s=>{if(!s)return "—";const d=new Date(s+"T00:00:00");return isNaN(d)?esc(s):d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})};
+const fmtTs=ts=>{if(!ts)return "";const d=new Date(ts);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})};
+const pct=(a,b)=>b?Math.round(a*100/b)+"%":"—";
+const opts=(arr,sel,blank)=>(blank!=null?`<option value="">${esc(blank)}</option>`:"")+arr.map(o=>{const v=typeof o==="object"?o.v:o,l=typeof o==="object"?o.l:o;return `<option value="${esc(v)}"${String(v)===String(sel??"")?" selected":""}>${esc(l)}</option>`}).join("");
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+/* ---------- lookups ---------- */
+const projById=id=>S.projects.find(p=>p.id===id);
+const artById=id=>S.artists.find(a=>a.id===id);
+const artName=id=>{const a=artById(id);return a?a.name:"—"};
+const projCode=id=>{const p=projById(id);return p?p.code:"—"};
+function me(){return artById(lsGet("dbh-me")||"")||null}
+function role(){const m=me();return m?m.role:null}
+const canSupervise=()=>["Supervisor","Production"].includes(role());
+const canProduce=()=>role()==="Production";
+const myName=()=>{const m=me();return m?m.name:"Unknown"};
+
+/* ---------- task logic ---------- */
+function dueOf(t){return t.dueRevised||t.dueOriginal||""}
+function isApproved(t){return t.reviewStatus==="Approved"}
+function isOverdue(t){const d=dueOf(t);return !isApproved(t)&&d&&d<today()}
+function isSpill(t){if(!t.dueOriginal)return false;
+  if(isApproved(t))return !!t.approvedAt&&t.approvedAt.slice(0,10)>t.dueOriginal; return t.dueOriginal<today()}
+function ragOf(t){
+  if(isApproved(t)&&!["Awaiting Client","Client Revision"].includes(t.clientStatus))return "done";
+  if(isOverdue(t)||t.artistStatus==="Blocked"||t.reviewStatus==="Rejected")return "red";
+  const d=dueOf(t);
+  if(t.clientStatus==="Client Revision"||t.reviewStatus==="Revision Required")return "amber";
+  if(d&&d<=addDays(today(),1)&&(+t.progress||0)<80)return "amber";
+  if(t.reviewStatus==="Pending Review"||t.clientStatus==="Awaiting Client")return "amber";
+  if(t.dueRevised&&t.dueRevised>t.dueOriginal)return "amber";
+  return "green";
+}
+function ragReason(t){
+  if(isOverdue(t))return `Overdue since ${fmtD(dueOf(t))}`+(t.spillReason?` · ${t.spillReason}`:" · no reason recorded");
+  if(t.artistStatus==="Blocked")return "Blocked"+(t.remarks?`: ${t.remarks}`:"");
+  if(t.reviewStatus==="Rejected")return "Rejected by supervisor";
+  if(t.clientStatus==="Client Revision")return "Client asked for revision";
+  if(t.reviewStatus==="Revision Required")return "Supervisor returned for revision";
+  if(t.reviewStatus==="Pending Review")return "Awaiting supervisor review";
+  if(t.clientStatus==="Awaiting Client")return "Awaiting client approval";
+  return "Due soon with low progress";
+}
+const RAGRANK={red:0,amber:1,green:2,done:3};
+function chipFor(v){const m={"Approved":"green","Client Approved":"green","Done":"green","Resolved":"green","Pending Review":"blue","Submitted":"blue","Awaiting Client":"amber","Revision Required":"amber","Client Revision":"amber","In Progress":"","Blocked":"red","Rejected":"red","Open":"red","Acknowledged":"amber","Critical":"red","High":"amber","Active":"green","On Hold":"amber","Delivered":"","Absent":"red","Approved leave":"amber","Half day":"amber"};return `<span class="chip ${m[v]||""}">${esc(v||"—")}</span>`}
+
+function activeProjectIds(){return new Set(S.projects.filter(p=>p.status!=="Delivered").map(p=>p.id))}
+
+/* ---------- rendering: overview ---------- */
+function renderOverview(){
+  const pf=$("ov-project").value;
+  const act=activeProjectIds();
+  const tasks=S.tasks.filter(t=>pf?t.project===pf:act.has(t.project));
+  // setup checklist
+  const steps=[
+    {d:S.projects.length>0,t:"Add your projects",s:"Projects & team → Add project. Use your codes like DB-P026."},
+    {d:S.artists.length>0,t:"Add artists and supervisors",s:"Give each person a department and a role."},
+    {d:!!me(),t:"Choose your name",s:"Top right. It stamps every update with who made it."},
+    {d:S.tasks.length>0,t:"Allocate shot tasks",s:"Shot tasks → Add shot list to create many shots at once."}
+  ];
+  const allLoaded=Object.values(loaded).every(Boolean);
+  const box=$("ov-setup");
+  if(allLoaded&&steps.some(s=>!s.d)){
+    box.hidden=false;
+    box.innerHTML=`<h3>Get the studio set up</h3><div class="steps">${steps.map((s,i)=>`<div class="step ${s.d?"done":""}"><span class="n">STEP ${i+1}${s.d?" · DONE":""}</span><b>${esc(s.t)}</b><span class="note">${esc(s.s)}</span></div>`).join("")}</div>`;
+  } else box.hidden=true;
+
+  const open=tasks.filter(t=>!isApproved(t));
+  const k=[
+    {l:"Active projects",v:S.projects.filter(p=>p.status==="Active").length},
+    {l:"Shots in work",v:open.length},
+    {l:"Approved internally",v:tasks.filter(isApproved).length,c:"green"},
+    {l:"Overdue",v:tasks.filter(isOverdue).length,c:"red"},
+    {l:"Awaiting review",v:tasks.filter(t=>t.reviewStatus==="Pending Review").length,c:"amber"},
+    {l:"Awaiting client",v:tasks.filter(t=>t.clientStatus==="Awaiting Client").length,c:"amber"},
+    {l:"Open issues",v:S.issues.filter(i=>i.status!=="Resolved"&&(!pf||i.project===pf)).length,c:"red"}
+  ];
+  $("ov-kpis").innerHTML=k.map(x=>`<div class="kpi ${x.v?x.c||"":""}"><b>${x.v}</b><span>${esc(x.l)}</span></div>`).join("");
+
+  // departments
+  const logByDept={};S.logs.forEach(l=>logByDept[l.dept]=l);
+  const isToday=$("d-date").value===today();
+  const rows=DEPTS.map(d=>{
+    const ts=tasks.filter(t=>t.dept===d.code);
+    const ap=ts.filter(isApproved), rv=ts.filter(t=>t.reviewStatus==="Pending Review"), od=ts.filter(isOverdue);
+    const work=ts.length-ap.length-rv.length;
+    const dueSet=ts.filter(t=>t.dueOriginal&&(t.dueOriginal<today()||isApproved(t)));
+    const spill=dueSet.filter(isSpill).length;
+    const fp=ap.filter(t=>t.firstPass).length;
+    const subs=ts.reduce((a,t)=>a+(+t.submissions||0),0), revs=ts.reduce((a,t)=>a+(+t.revisionCount||0),0);
+    const people=S.artists.filter(a=>a.dept===d.code&&a.active!==false).length;
+    const lg=isToday?logByDept[d.code]:null; const logged=lg?Object.keys(lg.entries||{}).length:0;
+    if(!ts.length&&!people)return "";
+    const tot=ts.length||1;
+    const seg=(n,c)=>n?`<i style="width:${n*100/tot}%;background:${c}"></i>`:"";
+    const logCell=!isToday?`<span class="muted">—</span>`:(people?`${logged}/${people}`+(lg&&lg.signoff?` <span class="chip green">Signed off</span>`:` <span class="chip">Not signed</span>`):`<span class="muted">No team</span>`);
+    return `<tr class="click" data-dept="${d.code}"><td><b>${esc(d.name)}</b></td><td class="r">${ts.length}</td><td class="r">${work}</td><td class="r">${rv.length}</td><td class="r">${ap.length}</td><td class="r" style="${od.length?"color:var(--red);font-weight:600":""}">${od.length}</td><td class="r">${pct(spill,dueSet.length)}</td><td class="r">${pct(fp,ap.length)}</td><td class="r">${pct(revs,subs)}</td><td><div class="stack">${seg(ap.length,"var(--green)")}${seg(rv.length,"var(--accent)")}${seg(Math.max(0,work-od.length),"var(--muted)")}${seg(od.length,"var(--red)")}</div></td><td>${logCell}</td></tr>`;
+  }).join("");
+  $("ov-depts").innerHTML=rows||`<tr><td colspan="11"><div class="empty"><b>No departments have work yet</b>Department rows appear once people or tasks are added.</div></td></tr>`;
+
+  // projects
+  const projs=S.projects.filter(p=>pf?p.id===pf:p.status!=="Delivered");
+  $("ov-projects").innerHTML=projs.length?projs.map(p=>{
+    const ts=S.tasks.filter(t=>t.project===p.id);
+    const tot=ts.reduce((a,t)=>a+(+t.complexity||1),0), done=ts.filter(isApproved).reduce((a,t)=>a+(+t.complexity||1),0);
+    const od=ts.filter(isOverdue).length; const prog=tot?Math.round(done*100/tot):0;
+    const late=p.due&&p.due<today()&&prog<100;
+    const rag=late||od>Math.max(2,ts.length*.1)?"red":(od>0||ts.some(t=>ragOf(t)==="amber")?"amber":"green");
+    return `<tr><td><span class="rag ${rag}" title="${rag}"></span></td><td><span class="mono">${esc(p.code)}</span> ${esc(p.name)}</td><td>${fmtD(p.due)}</td><td class="r">${ts.length}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${prog}%"></i></div><span class="num">${prog}%</span></div></td><td class="r">${od}</td></tr>`}).join(""):`<tr><td colspan="6"><div class="empty"><b>No active projects</b>Add one under Projects &amp; team.</div></td></tr>`;
+
+  // red flags
+  const flags=[];
+  tasks.forEach(t=>{const r=ragOf(t);if(r==="red")flags.push({rag:"red",item:`<span class="mono">${esc(t.shotId)}</span> ${esc(DEPT[t.dept]?.name||t.dept)}`,owner:artName(t.artist),why:ragReason(t),next:t.nextAction||"—",id:t.id,k:"t"})});
+  S.issues.filter(i=>i.status!=="Resolved"&&(!pf||i.project===pf)).forEach(i=>{const od=i.due&&i.due<today();if(i.priority==="Critical"||od)flags.push({rag:od?"red":"amber",item:`<span class="mono">${esc(i.code||"")}</span> ${esc(i.type)}`,owner:artName(i.owner),why:(od?`Overdue since ${fmtD(i.due)} · `:"")+(i.description||""),next:i.action||"—",id:i.id,k:"i"})});
+  flags.sort((a,b)=>RAGRANK[a.rag]-RAGRANK[b.rag]);
+  $("ov-flags").innerHTML=flags.length?flags.slice(0,40).map(f=>`<tr class="click" data-open="${f.k}:${esc(f.id)}"><td><span class="rag ${f.rag}"></span></td><td>${f.item}</td><td>${esc(f.owner)}</td><td>${esc(f.why)}</td><td>${esc(f.next)}</td></tr>`).join(""):`<tr><td colspan="5"><div class="empty"><b>No red flags</b>Overdue, blocked and rejected shots, and critical or overdue issues, appear here.</div></td></tr>`;
+
+  // spillover reasons
+  const sp={};tasks.filter(t=>t.spillReason).forEach(t=>sp[t.spillReason]=(sp[t.spillReason]||0)+1);
+  const spArr=Object.entries(sp).sort((a,b)=>b[1]-a[1]);const mx=spArr.length?spArr[0][1]:1;
+  $("ov-spill").innerHTML=spArr.length?spArr.map(([k,v])=>`<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${v*100/mx}%;background:var(--amber)"></i></div><span class="num r" style="text-align:right">${v}</span></div>`).join(""):`<div class="empty"><b>No spillovers recorded</b>When a shot misses its original deadline, the artist must pick a reason. Those reasons are counted here.</div>`;
+
+  // artists
+  const arts=S.artists.filter(a=>a.active!==false&&a.role==="Artist");
+  const ar=arts.map(a=>{const ts=tasks.filter(t=>t.artist===a.id);const op=ts.filter(t=>!isApproved(t));const ap=ts.filter(isApproved);
+    return {a,open:op.length,hrs:op.reduce((s,t)=>s+Math.max(0,(+t.estHours||0)-(+t.actHours||0)),0),od:ts.filter(isOverdue).length,ap:ap.length,fp:ap.filter(t=>t.firstPass).length}}).sort((x,y)=>y.hrs-x.hrs||y.open-x.open);
+  $("ov-artists").innerHTML=ar.length?ar.map(r=>`<tr><td>${esc(r.a.name)}</td><td>${esc(DEPT[r.a.dept]?.name||"")}</td><td class="r">${r.open}</td><td class="r" style="${r.hrs>40?"color:var(--amber);font-weight:600":""}">${Math.round(r.hrs)}</td><td class="r" style="${r.od?"color:var(--red);font-weight:600":""}">${r.od}</td><td class="r">${r.ap}</td><td class="r">${pct(r.fp,r.ap)}</td></tr>`).join(""):`<tr><td colspan="7"><div class="empty"><b>No artists yet</b>Add people with the Artist role to see workload.</div></td></tr>`;
+}
+
+/* ---------- rendering: tasks ---------- */
+function filteredTasks(){
+  const q=$("t-search").value.trim().toLowerCase(), dp=$("t-dept").value, pj=$("t-project").value, ar=$("t-artist").value, st=$("t-status").value;
+  const m=me();
+  return S.tasks.filter(t=>{
+    if(dp&&t.dept!==dp)return false; if(pj&&t.project!==pj)return false; if(ar&&t.artist!==ar)return false;
+    if(st==="open"&&isApproved(t))return false;
+    if(st==="mine"&&(!m||t.artist!==m.id))return false;
+    if(st==="review"&&t.reviewStatus!=="Pending Review")return false;
+    if(st==="overdue"&&!isOverdue(t))return false;
+    if(st==="blocked"&&t.artistStatus!=="Blocked")return false;
+    if(st==="client"&&!["Awaiting Client","Client Revision"].includes(t.clientStatus))return false;
+    if(st==="approved"&&!isApproved(t))return false;
+    if(q){const h=[t.shotId,t.taskType,artName(t.artist),t.remarks,t.nextAction,projCode(t.project)].join(" ").toLowerCase();if(!h.includes(q))return false}
+    return true;
+  }).sort((a,b)=>RAGRANK[ragOf(a)]-RAGRANK[ragOf(b)]||String(dueOf(a)).localeCompare(String(dueOf(b)))||String(a.shotId).localeCompare(String(b.shotId)));
+}
+function renderTasks(){
+  const ts=filteredTasks();
+  $("t-body").innerHTML=ts.length?ts.slice(0,600).map(t=>{const r=ragOf(t);const p=+t.progress||0;
+    const due=t.dueRevised&&t.dueRevised!==t.dueOriginal?`<s class="muted">${fmtD(t.dueOriginal)}</s> ${fmtD(t.dueRevised)}`:fmtD(t.dueOriginal);
+    return `<tr class="click" data-open="t:${esc(t.id)}"><td class="stripe ${r}" title="${r}"></td><td class="mono">${esc(t.shotId)}</td><td class="mono">${esc(projCode(t.project))}</td><td>${esc(t.dept)}</td><td>${esc(t.taskType)}</td><td>${esc(artName(t.artist))}</td><td>${t.priority&&t.priority!=="Normal"?chipFor(t.priority):'<span class="muted">Normal</span>'}</td><td class="num" style="${isOverdue(t)?"color:var(--red);font-weight:600":""}">${due}</td><td><div style="display:flex;gap:6px;align-items:center"><div class="bar" style="width:60px"><i style="width:${p}%"></i></div><span class="num">${p}%</span></div></td><td>${chipFor(t.artistStatus)}</td><td>${chipFor(t.reviewStatus)}</td><td>${t.clientStatus&&t.clientStatus!=="Not Required"?chipFor(t.clientStatus):'<span class="muted">—</span>'}</td></tr>`}).join("")
+    :`<tr><td colspan="12"><div class="empty"><b>${S.tasks.length?"No tasks match these filters":"No shot tasks yet"}</b>${S.tasks.length?"Clear a filter to see more.":"Supervisors allocate work with New task, or paste a whole shot list with Add shot list."}</div></td></tr>`;
+  $("t-count").textContent=ts.length?`${ts.length} task${ts.length>1?"s":""}${ts.length>600?" (first 600 shown; narrow the filters)":""}. Sorted by risk, then due date. Click a row to update it.`:"";
+}
+
+/* ---------- rendering: issues ---------- */
+function renderIssues(){
+  const ty=$("i-type").value, dp=$("i-dept").value, st=$("i-status").value;
+  const list=S.issues.filter(i=>(!ty||i.type===ty)&&(!dp||i.dept===dp)&&(st==="open"?i.status!=="Resolved":(!st||i.status===st)))
+    .sort((a,b)=>(a.status==="Resolved")-(b.status==="Resolved")||PRIORITY.indexOf(b.priority)-PRIORITY.indexOf(a.priority)||String(a.due||"9").localeCompare(String(b.due||"9")));
+  $("i-body").innerHTML=list.length?list.map(i=>{const od=i.status!=="Resolved"&&i.due&&i.due<today();const r=i.status==="Resolved"?"done":(od||i.priority==="Critical"?"red":(i.priority==="High"?"amber":"green"));
+    return `<tr class="click" data-open="i:${esc(i.id)}"><td class="stripe ${r}"></td><td class="mono">${esc(i.code)}</td><td>${esc(i.type)}</td><td><span class="mono">${esc(projCode(i.project))}</span> ${esc(i.shotId||"")}</td><td>${esc(i.dept||"")}</td><td style="max-width:320px">${esc(i.description)}</td><td>${esc(artName(i.owner))}</td><td>${fmtD(i.raised)}</td><td style="${od?"color:var(--red);font-weight:600":""}">${fmtD(i.due)}</td><td>${chipFor(i.status)}</td><td>${i.type==="Client feedback"?chipFor(i.clientConfirm||"Pending"):'<span class="muted">—</span>'}</td></tr>`}).join("")
+    :`<tr><td colspan="11"><div class="empty"><b>Nothing here</b>Log client feedback, missing references, upstream dependencies and technical problems so each one has an owner and a due date.</div></td></tr>`;
+}
+
+/* ---------- rendering: setup ---------- */
+function renderSetup(){
+  $("p-body").innerHTML=S.projects.length?[...S.projects].sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(p=>`<tr class="click" data-open="p:${esc(p.id)}"><td class="mono">${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.client)}</td><td>${fmtD(p.due)}</td><td>${chipFor(p.status)}</td></tr>`).join(""):`<tr><td colspan="5"><div class="empty"><b>No projects yet</b>Add each production with its code, client and delivery date.</div></td></tr>`;
+  const dp=$("a-dept").value;
+  const as=S.artists.filter(a=>!dp||a.dept===dp).sort((a,b)=>String(a.dept).localeCompare(String(b.dept))||ROLES.indexOf(b.role)-ROLES.indexOf(a.role)||String(a.name).localeCompare(String(b.name)));
+  $("a-body").innerHTML=as.length?as.map(a=>`<tr class="click" data-open="a:${esc(a.id)}"><td class="mono">${esc(a.code)}</td><td>${esc(a.name)}</td><td>${esc(DEPT[a.dept]?.name||a.dept)}</td><td>${esc(a.role)}</td><td>${a.active===false?'<span class="chip">Inactive</span>':'<span class="chip green">Active</span>'}</td></tr>`).join(""):`<tr><td colspan="5"><div class="empty"><b>No people yet</b>Add artists, supervisors and production staff.</div></td></tr>`;
+}
+
+/* ---------- daily log ---------- */
+const dirtyRows=new Set();
+let dailyKey="";
+function currentLog(){const dp=$("d-dept").value;return S.logs.find(l=>l.dept===dp)||null}
+function renderDaily(){
+  const dp=$("d-dept").value, date=$("d-date").value;
+  const people=S.artists.filter(a=>a.dept===dp&&a.active!==false&&a.role!=="Management");
+  const lg=currentLog(); const ent=(lg&&lg.entries)||{};
+  const key=date+"|"+dp+"|"+people.map(p=>p.id).join(",")+"|"+S.projects.length;
+  const body=$("d-body");
+  if(key!==dailyKey){
+    dailyKey=key; dirtyRows.clear();
+    const projOpts=S.projects.filter(p=>p.status!=="Delivered").map(p=>({v:p.id,l:p.code+" "+p.name}));
+    body.innerHTML=people.length?people.map(a=>`<tr data-artist="${esc(a.id)}">
+      <td><b>${esc(a.name)}</b><div class="note">${esc(a.role)}</div></td>
+      <td><select data-f="attendance" id="att-${esc(a.id)}">${opts(ATTEND,"","—")}</select></td>
+      <td><select data-f="project" id="prj-${esc(a.id)}">${opts(projOpts,"","—")}</select></td>
+      <td><input data-f="shot" id="sht-${esc(a.id)}" placeholder="e.g. SH014 roto" style="width:150px"></td>
+      <td class="r"><input data-f="hours" id="hrs-${esc(a.id)}" type="number" min="0" max="24" step="0.5" style="width:70px"></td>
+      <td><input data-f="note" id="nte-${esc(a.id)}" placeholder="Progress, blocker, support needed" style="width:100%;min-width:200px"></td>
+      <td><button class="btn sm" data-save-log="${esc(a.id)}">Save</button><div class="note" data-stamp></div></td></tr>`).join("")
+      :`<tr><td colspan="7"><div class="empty"><b>No one in ${esc(DEPT[dp]?.name||"this department")}</b>Add people to this department under Projects &amp; team.</div></td></tr>`;
+  }
+  body.querySelectorAll("tr[data-artist]").forEach(tr=>{
+    const id=tr.dataset.artist; if(dirtyRows.has(id)||tr.contains(document.activeElement))return;
+    const e=ent[id]||{};
+    tr.querySelectorAll("[data-f]").forEach(el=>{el.value=e[el.dataset.f]??""});
+    tr.querySelector("[data-stamp]").textContent=e.ts?`Saved ${fmtTs(e.ts)}${e.by&&e.by!==artName(id)?" by "+e.by:""}`:"";
+    const canEdit=canSupervise()||(me()&&me().id===id);
+    tr.querySelectorAll("input,select,button").forEach(el=>el.disabled=!canEdit);
+  });
+  // kpis
+  const vals=Object.values(ent);
+  const present=vals.filter(e=>["Present","Work from home","Half day"].includes(e.attendance)).length;
+  const hrs=vals.reduce((s,e)=>s+(+e.hours||0),0);
+  const blockers=vals.filter(e=>/block|wait|pending|missing/i.test(e.note||"")).length;
+  $("d-kpis").innerHTML=[{l:"Team members",v:people.length},{l:"Updates logged",v:`${vals.length}/${people.length}`},{l:"Present",v:present,c:"green"},{l:"Hours logged",v:Math.round(hrs*10)/10},{l:"Mentions a blocker",v:blockers,c:"amber"}].map(x=>`<div class="kpi ${x.v&&x.c?x.c:""}"><b>${esc(x.v)}</b><span>${esc(x.l)}</span></div>`).join("");
+  // signoff
+  const so=lg&&lg.signoff;
+  $("d-signoff-state").innerHTML=so?`<span class="chip green">Signed off</span> by ${esc(so.by)} on ${esc(fmtTs(so.ts))}`:`<span class="chip">Awaiting supervisor sign-off</span>`;
+  const sb=$("d-signoff-btn");
+  if(!["d-verified","d-exceptions","d-realloc","d-signoff-notes"].includes(document.activeElement?.id)&&!sb.dataset.dirty){
+    $("d-verified").checked=!!so?.verified;$("d-exceptions").checked=!!so?.exceptions;$("d-realloc").value=so?.realloc||"No";$("d-signoff-notes").value=so?.notes||"";
+  }
+  sb.disabled=!canSupervise();
+  $("d-signoff-hint").textContent=canSupervise()?"":"Only supervisors and production can sign off.";
+}
+async function writeLogPatch(patch){
+  const date=$("d-date").value, dp=$("d-dept").value;
+  const ref=db.collection("logs").doc(date+"__"+dp);
+  const snap=await ref.get();
+  if(snap.exists) await ref.update(patch);
+  else await ref.set(Object.assign({date,dept:dp,entries:{}},patch));
+}
+async function saveLogRow(id){
+  const tr=$("d-body").querySelector(`tr[data-artist="${CSS.escape(id)}"]`); if(!tr)return;
+  const e={ts:Date.now(),by:myName()};
+  tr.querySelectorAll("[data-f]").forEach(el=>e[el.dataset.f]=el.dataset.f==="hours"?(el.value===""?"":+el.value):el.value);
+  if(!e.attendance){toast("Pick attendance before saving");return}
+  try{await writeLogPatch({entries:{[id]:e}});dirtyRows.delete(id);toast(`Saved ${artName(id)}'s update`)}catch(err){toast(errMsg(err))}
+}
+function subscribeLogs(){
+  if(!db)return; if(logUnsub)logUnsub();
+  S.logs=[]; dailyKey="";
+  logUnsub=db.collection("logs").where("date","==",$("d-date").value).onSnapshot(s=>{S.logs=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},err=>showConn("Daily log could not load: "+err.message));
+}
+
+/* ---------- dialogs ---------- */
+const dlg=$("dlg");
+function openDlg(title,body,foot){$("dlg-title").textContent=title;$("dlg-body").innerHTML=body;$("dlg-foot").innerHTML=`<span class="msg" id="dlg-msg"></span>`+foot;if(!dlg.open)dlg.showModal()}
+function dlgMsg(m){$("dlg-msg").textContent=m}
+$("dlg-x").onclick=()=>dlg.close();
+function fv(id){const el=$(id);return el?el.value.trim():""}
+function errMsg(err){if(err&&err.code==="invalid_argument")return "You don't have permission to change this data. Ask the owner for Contributor access.";if(err&&err.code==="quota_exceeded")return "The database is full. Export and archive delivered projects, then delete them.";return "Could not save: "+(err&&err.message||"try again")}
+
+function taskForm(t){
+  const isNew=!t.id; const r=role(); const m=me();
+  const mine=m&&t.artist===m.id;
+  const artistEdit=isNew?canSupervise():(canSupervise()||mine);
+  const sup=canSupervise(); const prod=canProduce();
+  const dp=t.dept||$("t-dept").value||(m&&m.dept)||DEPTS[0].code;
+  const types=DEPT[dp]?.types||[];
+  const projOpts=S.projects.filter(p=>p.status!=="Delivered"||p.id===t.project).map(p=>({v:p.id,l:p.code+" · "+p.name}));
+  const artOpts=S.artists.filter(a=>a.active!==false&&(a.dept===dp||a.id===t.artist)).map(a=>({v:a.id,l:a.name+" ("+a.role+")"}));
+  const overdue=t.dueOriginal&&t.dueOriginal<today()&&!isApproved(t);
+  const hist=(t.history||[]).slice().reverse().map(h=>`<div>${esc(fmtTs(h.ts))} · <b>${esc(h.by)}</b> · ${esc(h.what)}</div>`).join("");
+  return `
+  ${!m?`<div class="status-line">Choose your name at the top right first. Updates are stamped with it and your role decides what you can change.</div>`:""}
+  <fieldset ${sup?"":"disabled"}><legend>Allocation · supervisor</legend>
+    <label class="f">Project<select id="f-project">${opts(projOpts,t.project,"Select project")}</select></label>
+    <label class="f">Department<select id="f-dept">${opts(DEPTS.map(d=>({v:d.code,l:d.name})),dp)}</select></label>
+    <label class="f">Shot ID<input id="f-shot" value="${esc(t.shotId)}" placeholder="SH014"></label>
+    <label class="f">Task<input id="f-type" list="types-dl" value="${esc(t.taskType)}"><datalist id="types-dl">${types.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label class="f">Artist<select id="f-artist">${opts(artOpts,t.artist,"Unassigned")}</select></label>
+    <label class="f">Priority<select id="f-priority">${opts(PRIORITY,t.priority||"Normal")}</select></label>
+    <label class="f">Complexity (effort points)<select id="f-cx">${opts([1,2,3,4,5],t.complexity||2)}</select></label>
+    <label class="f">Start date<input type="date" id="f-start" value="${esc(t.startDate||today())}"></label>
+    <label class="f">Original due date<input type="date" id="f-due" value="${esc(t.dueOriginal)}" ${isNew||prod?"":"disabled title=\"Locked once allocated. Use revised due date.\""}></label>
+    <label class="f">Estimated hours<input type="number" min="0" step="0.5" id="f-est" value="${esc(t.estHours)}"></label>
+    <label class="f wide">Reference / brief link<input id="f-ref" value="${esc(t.refLink)}" placeholder="SharePoint or drive link to client references"></label>
+  </fieldset>
+  <fieldset ${artistEdit?"":"disabled"}><legend>Progress · artist</legend>
+    <label class="f">Artist status<select id="f-ast">${opts(ARTIST_ST.filter(s=>s!=="Submitted"&&s!=="Done"||s===t.artistStatus),t.artistStatus||"Not Started")}</select></label>
+    <label class="f">Completion %<input type="number" min="0" max="100" step="5" id="f-prog" value="${esc(t.progress??0)}"></label>
+    <label class="f">Actual hours<input type="number" min="0" step="0.5" id="f-act" value="${esc(t.actHours)}"></label>
+    <label class="f wide">Output / review link<input id="f-out" value="${esc(t.outputLink)}" placeholder="Path or link to the version for review"></label>
+    <label class="f wide">Artist remarks<textarea id="f-rem">${esc(t.remarks)}</textarea></label>
+    <label class="f wide">Next action<input id="f-next" value="${esc(t.nextAction)}"></label>
+  </fieldset>
+  <fieldset ${artistEdit?"":"disabled"}><legend>Spillover${overdue?' <span class="chip red">Required: past original deadline</span>':""}</legend>
+    <label class="f">Reason<select id="f-spill">${opts(SPILL,t.spillReason,"—")}</select></label>
+    <label class="f">Revised due date<input type="date" id="f-rdue" value="${esc(t.dueRevised)}" ${sup?"":"disabled title=\"Supervisor approves revised deadlines\""}></label>
+    <label class="f">Days delayed<input disabled value="${t.dueOriginal&&(t.dueRevised||overdue)?Math.max(0,Math.round((new Date((t.dueRevised&&t.dueRevised>today()?t.dueRevised:today())+"T00:00")-new Date(t.dueOriginal+"T00:00"))/864e5)):0}"></label>
+    <label class="f">Internal or client-driven<select id="f-spill-src">${opts(["Internal","Client-dependent","Upstream department"],t.spillSource,"—")}</select></label>
+    <label class="f wide">Explanation and corrective action<textarea id="f-spill-note">${esc(t.spillNote)}</textarea></label>
+    <label class="f wide">Impact on downstream departments<input id="f-impact" value="${esc(t.impact)}"></label>
+  </fieldset>
+  <fieldset ${sup?"":"disabled"}><legend>Review · supervisor &amp; client</legend>
+    <label class="f">Supervisor status<input disabled value="${esc(t.reviewStatus||"Not Submitted")}"></label>
+    <label class="f">Submissions<input disabled value="${+t.submissions||0}"></label>
+    <label class="f">Revisions<input disabled value="${+t.revisionCount||0}"></label>
+    <label class="f">Client approval<select id="f-client">${opts(CLIENT_ST,t.clientStatus||"Not Required")}</select></label>
+    <label class="f wide">Supervisor remarks<textarea id="f-srem">${esc(t.supRemarks)}</textarea></label>
+  </fieldset>
+  ${hist?`<div><h3>History</h3><div class="hist">${hist}</div></div>`:""}`;
+}
+function openTask(t){
+  t=t||{};
+  const isNew=!t.id, m=me(), sup=canSupervise(), mine=m&&t.artist===m.id;
+  let foot=`<button type="button" class="btn" data-a="cancel">Cancel</button>`;
+  if(!isNew&&(mine||sup)&&!["Pending Review","Approved"].includes(t.reviewStatus))foot+=`<button type="button" class="btn" data-a="submit">Submit for review</button>`;
+  if(!isNew&&sup&&t.reviewStatus==="Pending Review")foot+=`<button type="button" class="btn bad" data-a="reject">Reject</button><button type="button" class="btn warn" data-a="revise">Return for revision</button><button type="button" class="btn good" data-a="approve">Approve</button>`;
+  if(!isNew&&canProduce())foot+=`<button type="button" class="btn bad" data-a="delete">Delete</button>`;
+  foot+=`<button type="button" class="btn primary" data-a="save" ${(isNew?sup:(sup||mine))?"":"disabled"}>${isNew?"Create task":"Save"}</button>`;
+  openDlg(isNew?"New shot task":`${t.shotId} · ${DEPT[t.dept]?.name||t.dept}`,taskForm(t),foot);
+  $("f-dept").onchange=()=>{const cur=collectTask(t);openTask(Object.assign({},t,cur))};
+  $("dlg-foot").onclick=e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(a)taskAction(t,a)};
+}
+function collectTask(t){
+  const g=(id,d)=>{const el=$(id);return el&&!el.disabled?el.value.trim():d};
+  return {project:g("f-project",t.project||""),dept:g("f-dept",t.dept),shotId:g("f-shot",t.shotId||"").toUpperCase(),taskType:g("f-type",t.taskType||""),artist:g("f-artist",t.artist||""),
+    priority:g("f-priority",t.priority||"Normal"),complexity:+g("f-cx",t.complexity||2),startDate:g("f-start",t.startDate||""),dueOriginal:g("f-due",t.dueOriginal||""),estHours:g("f-est",t.estHours??"")===""?"":+g("f-est",t.estHours),
+    refLink:g("f-ref",t.refLink||""),artistStatus:g("f-ast",t.artistStatus||"Not Started"),progress:Math.min(100,Math.max(0,+g("f-prog",t.progress||0)||0)),actHours:g("f-act",t.actHours??"")===""?"":+g("f-act",t.actHours),
+    outputLink:g("f-out",t.outputLink||""),remarks:g("f-rem",t.remarks||""),nextAction:g("f-next",t.nextAction||""),spillReason:g("f-spill",t.spillReason||""),dueRevised:g("f-rdue",t.dueRevised||""),
+    spillSource:g("f-spill-src",t.spillSource||""),spillNote:g("f-spill-note",t.spillNote||""),impact:g("f-impact",t.impact||""),clientStatus:g("f-client",t.clientStatus||"Not Required"),supRemarks:g("f-srem",t.supRemarks||"")};
+}
+async function taskAction(t,a){
+  if(a==="cancel"){dlg.close();return}
+  if(!db){dlgMsg("Not connected to the database.");return}
+  if(a==="delete"){
+    const b=$("dlg-foot").querySelector('[data-a="delete"]');
+    if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Click again to delete";return}
+    try{await db.collection("tasks").doc(t.id).delete();dlg.close();toast("Task deleted")}catch(e){dlgMsg(errMsg(e))}return;
+  }
+  const v=collectTask(t); const now=Date.now(); const hist=(t.history||[]).slice(-39); const what=[];
+  if(!v.project||!v.shotId||!v.dept){dlgMsg("Project, department and shot ID are required.");return}
+  if(!v.dueOriginal){dlgMsg("Set the original due date.");return}
+  const pastDue=v.dueOriginal<today()&&t.reviewStatus!=="Approved"&&a!=="approve";
+  if((pastDue||(v.dueRevised&&v.dueRevised!==v.dueOriginal))&&(!v.spillReason||!v.spillNote)){dlgMsg("This shot is past its original deadline or has a revised date. Record the spillover reason and explanation.");$("f-spill")?.focus();return}
+  if(v.dueRevised&&v.dueRevised!==(t.dueRevised||""))what.push(`revised due → ${v.dueRevised}`);
+  if(v.artistStatus!==(t.artistStatus||"Not Started"))what.push(`status → ${v.artistStatus}`);
+  if(v.progress!==(+t.progress||0))what.push(`progress ${v.progress}%`);
+  if(v.artist!==(t.artist||"")&&t.id)what.push(`reassigned to ${artName(v.artist)}`);
+  if(v.clientStatus!==(t.clientStatus||"Not Required")&&t.id)what.push(`client → ${v.clientStatus}`);
+  const extra={};
+  if(a==="submit"){if(!v.outputLink){dlgMsg("Add the output / review link before submitting.");return}
+    Object.assign(extra,{artistStatus:"Submitted",reviewStatus:"Pending Review",submissions:(+t.submissions||0)+1,submittedAt:now});v.artistStatus="Submitted";what.push("submitted for review")}
+  if(a==="approve"){Object.assign(extra,{reviewStatus:"Approved",artistStatus:"Done",progress:100,approvedAt:new Date(now).toISOString(),approvedBy:myName(),firstPass:(+t.revisionCount||0)===0});v.artistStatus="Done";v.progress=100;what.push("approved")}
+  if(a==="revise"||a==="reject"){if(!v.supRemarks){dlgMsg("Add supervisor remarks so the artist knows what to fix.");return}
+    Object.assign(extra,{reviewStatus:a==="revise"?"Revision Required":"Rejected",artistStatus:"In Progress",revisionCount:(+t.revisionCount||0)+1});v.artistStatus="In Progress";what.push(a==="revise"?"returned for revision":"rejected")}
+  const doc=Object.assign({},v,extra,{updatedAt:now,updatedBy:myName()});
+  try{
+    if(!t.id){
+      if(S.tasks.some(x=>x.project===v.project&&x.dept===v.dept&&x.shotId===v.shotId&&x.taskType===v.taskType)){dlgMsg("This shot already has that task in this department.");return}
+      Object.assign(doc,{reviewStatus:"Not Submitted",submissions:0,revisionCount:0,createdAt:now,history:[{ts:now,by:myName(),what:`allocated to ${artName(v.artist)||"no one"}`}]});
+      await db.collection("tasks").add(doc);toast(`Created ${v.shotId}`);
+    } else {
+      if(!what.length)what.push("updated");
+      doc.history=hist.concat([{ts:now,by:myName(),what:what.join(", ")}]);
+      await db.collection("tasks").doc(t.id).update(doc);toast(`${v.shotId}: ${what[what.length-1]}`);
+    }
+    dlg.close();
+  }catch(e){dlgMsg(errMsg(e))}
+}
+function openBulk(){
+  const dp=$("t-dept").value||(me()&&me().dept)||DEPTS[0].code;
+  openDlg("Add shot list",`
+  ${canSupervise()?"":`<div class="status-line">Only supervisors and production can allocate work.</div>`}
+  <fieldset ${canSupervise()?"":"disabled"}><legend>Shots</legend>
+    <label class="f">Project<select id="b-project">${opts(S.projects.filter(p=>p.status!=="Delivered").map(p=>({v:p.id,l:p.code+" · "+p.name})),"","Select project")}</select></label>
+    <label class="f">Department<select id="b-dept">${opts(DEPTS.map(d=>({v:d.code,l:d.name})),dp)}</select></label>
+    <label class="f">Task<input id="b-type" list="b-types" value="${esc(DEPT[dp].types[0])}"><datalist id="b-types">${DEPTS.flatMap(d=>d.types).map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label class="f">Original due date<input type="date" id="b-due" value="${addDays(today(),3)}"></label>
+    <label class="f">Complexity<select id="b-cx">${opts([1,2,3,4,5],2)}</select></label>
+    <label class="f">Priority<select id="b-pri">${opts(PRIORITY,"Normal")}</select></label>
+    <label class="f wide">Shot IDs, one per line or comma-separated. Add an artist ID after a tab or colon to assign (e.g. SH014: ART-014)<textarea id="b-list" rows="8" placeholder="SH001: ART-014&#10;SH002: ART-021&#10;SH003"></textarea></label>
+  </fieldset>`,`<button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn primary" data-a="go" ${canSupervise()?"":"disabled"}>Create tasks</button>`);
+  $("dlg-foot").onclick=async e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(a==="cancel")return dlg.close();if(a!=="go")return;
+    const project=fv("b-project"),dept=fv("b-dept"),type=fv("b-type"),due=fv("b-due");
+    if(!project||!type||!due){dlgMsg("Choose project, task and due date.");return}
+    const lines=fv("b-list").split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);
+    if(!lines.length){dlgMsg("Paste at least one shot ID.");return}
+    const now=Date.now();let n=0,skipped=0,unknown=[];
+    e.target.disabled=true;
+    for(const ln of lines){const [shot,art]=ln.split(/[\t:]+/).map(s=>s.trim());const sid=shot.toUpperCase();
+      if(S.tasks.some(x=>x.project===project&&x.dept===dept&&x.shotId===sid&&x.taskType===type)){skipped++;continue}
+      let aid="";if(art){const f=S.artists.find(a=>a.code.toUpperCase()===art.toUpperCase()||a.name.toLowerCase()===art.toLowerCase());if(f)aid=f.id;else unknown.push(art)}
+      try{await db.collection("tasks").add({project,dept,shotId:sid,taskType:type,artist:aid,priority:fv("b-pri"),complexity:+fv("b-cx"),startDate:today(),dueOriginal:due,estHours:"",artistStatus:"Not Started",progress:0,reviewStatus:"Not Submitted",clientStatus:"Not Required",submissions:0,revisionCount:0,createdAt:now,updatedAt:now,updatedBy:myName(),history:[{ts:now,by:myName(),what:`allocated to ${aid?artName(aid):"no one"}`}]});n++}
+      catch(err){dlgMsg(errMsg(err));e.target.disabled=false;return}}
+    dlg.close();toast(`Created ${n} task${n===1?"":"s"}`+(skipped?`, skipped ${skipped} duplicate${skipped>1?"s":""}`:"")+(unknown.length?`. Unknown artist IDs: ${unknown.slice(0,3).join(", ")}`:""));
+  };
+}
+function openIssue(i){
+  i=i||{};const isNew=!i.id;
+  openDlg(isNew?"Log issue or feedback":`${i.code} · ${i.type}`,`
+  <fieldset><legend>Details</legend>
+    <label class="f">Type<select id="g-type">${opts(ISSUE_TYPES,i.type||"Client feedback")}</select></label>
+    <label class="f">Project<select id="g-project">${opts(S.projects.map(p=>({v:p.id,l:p.code+" · "+p.name})),i.project,"—")}</select></label>
+    <label class="f">Shot ID<input id="g-shot" value="${esc(i.shotId)}"></label>
+    <label class="f">Department<select id="g-dept">${opts(DEPTS.map(d=>({v:d.code,l:d.name})),i.dept||(me()&&me().dept),"—")}</select></label>
+    <label class="f">Priority<select id="g-pri">${opts(PRIORITY,i.priority||"Normal")}</select></label>
+    <label class="f">Date received / raised<input type="date" id="g-raised" value="${esc(i.raised||today())}"></label>
+    <label class="f wide">Client comment or problem<textarea id="g-desc">${esc(i.description)}</textarea></label>
+    <label class="f wide">Action required<input id="g-action" value="${esc(i.action)}"></label>
+  </fieldset>
+  <fieldset><legend>Ownership &amp; resolution</legend>
+    <label class="f">Owner<select id="g-owner">${opts(S.artists.filter(a=>a.active!==false||a.id===i.owner).map(a=>({v:a.id,l:a.name})),i.owner,"Unassigned")}</select></label>
+    <label class="f">Due<input type="date" id="g-due" value="${esc(i.due)}"></label>
+    <label class="f">Status<select id="g-status">${opts(ISSUE_ST,i.status||"Open")}</select></label>
+    <label class="f">Client confirmation<select id="g-client">${opts(["Pending","Approved","Not needed"],i.clientConfirm||"Pending")}</select></label>
+    <label class="f wide">Resolution / revised output link<input id="g-res" value="${esc(i.resolution)}"></label>
+  </fieldset>
+  ${(i.history||[]).length?`<div><h3>History</h3><div class="hist">${i.history.slice().reverse().map(h=>`<div>${esc(fmtTs(h.ts))} · <b>${esc(h.by)}</b> · ${esc(h.what)}</div>`).join("")}</div></div>`:""}`,
+  `<button type="button" class="btn" data-a="cancel">Cancel</button>${!isNew&&canProduce()?`<button type="button" class="btn bad" data-a="delete">Delete</button>`:""}<button type="button" class="btn primary" data-a="save" ${me()?"":"disabled title=\"Choose your name first\""}>${isNew?"Log it":"Save"}</button>`);
+  $("dlg-foot").onclick=async e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;if(a==="cancel")return dlg.close();
+    if(a==="delete"){const b=e.target;if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Click again to delete";return}try{await db.collection("issues").doc(i.id).delete();dlg.close();toast("Deleted")}catch(err){dlgMsg(errMsg(err))}return}
+    const v={type:fv("g-type"),project:fv("g-project"),shotId:fv("g-shot").toUpperCase(),dept:fv("g-dept"),priority:fv("g-pri"),raised:fv("g-raised"),description:fv("g-desc"),action:fv("g-action"),owner:fv("g-owner"),due:fv("g-due"),status:fv("g-status"),clientConfirm:fv("g-client"),resolution:fv("g-res")};
+    if(!v.description){dlgMsg("Describe the issue or paste the client's comment.");return}
+    if(v.status==="Resolved"&&!v.resolution){dlgMsg("Add how it was resolved before closing it.");return}
+    const now=Date.now();const hist=(i.history||[]).slice(-29);
+    try{
+      if(isNew){const n=S.issues.reduce((m,x)=>Math.max(m,parseInt(String(x.code||"").split("-").pop())||0),0)+1;
+        await db.collection("issues").add(Object.assign(v,{code:(v.type==="Client feedback"?"FB-":"IS-")+String(n).padStart(4,"0"),createdAt:now,updatedAt:now,history:[{ts:now,by:myName(),what:"logged"}]}));toast("Logged")}
+      else{const ch=[];if(v.status!==i.status)ch.push("status → "+v.status);if(v.owner!==i.owner)ch.push("owner → "+artName(v.owner));if(v.clientConfirm!==i.clientConfirm)ch.push("client → "+v.clientConfirm);
+        await db.collection("issues").doc(i.id).update(Object.assign(v,{updatedAt:now,history:hist.concat([{ts:now,by:myName(),what:ch.join(", ")||"updated"}])}));toast("Saved")}
+      dlg.close();
+    }catch(err){dlgMsg(errMsg(err))}
+  };
+}
+function openProject(p){
+  p=p||{};const isNew=!p.id;const ok=canProduce()||!S.artists.some(a=>a.role==="Production");
+  openDlg(isNew?"Add project":p.code,`${ok?"":`<div class="status-line">Only production can change projects.</div>`}<fieldset ${ok?"":"disabled"}><legend>Project</legend>
+    <label class="f">Project code<input id="h-code" value="${esc(p.code)}" placeholder="DB-P026"></label>
+    <label class="f wide">Project name<input id="h-name" value="${esc(p.name)}"></label>
+    <label class="f">Client<input id="h-client" value="${esc(p.client)}"></label>
+    <label class="f">Start<input type="date" id="h-start" value="${esc(p.start)}"></label>
+    <label class="f">Delivery due<input type="date" id="h-due" value="${esc(p.due)}"></label>
+    <label class="f">Status<select id="h-status">${opts(PROJECT_ST,p.status||"Active")}</select></label>
+    <label class="f wide">Project folder link<input id="h-link" value="${esc(p.link)}" placeholder="SharePoint project archive"></label></fieldset>`,
+    `<button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn primary" data-a="save" ${ok?"":"disabled"}>${isNew?"Add project":"Save"}</button>`);
+  $("dlg-foot").onclick=async e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;if(a==="cancel")return dlg.close();
+    const v={code:fv("h-code").toUpperCase(),name:fv("h-name"),client:fv("h-client"),start:fv("h-start"),due:fv("h-due"),status:fv("h-status"),link:fv("h-link"),updatedAt:Date.now()};
+    if(!v.code||!v.name){dlgMsg("Code and name are required.");return}
+    if(S.projects.some(x=>x.code===v.code&&x.id!==p.id)){dlgMsg("Another project already uses that code.");return}
+    try{if(isNew)await db.collection("projects").add(v);else await db.collection("projects").doc(p.id).update(v);dlg.close();toast("Project saved")}catch(err){dlgMsg(errMsg(err))}};
+}
+function openPerson(a){
+  a=a||{};const isNew=!a.id;const ok=canSupervise()||!S.artists.some(x=>["Production","Supervisor"].includes(x.role));
+  const nextCode="ART-"+String(S.artists.reduce((m,x)=>Math.max(m,parseInt(String(x.code||"").split("-").pop())||0),0)+1).padStart(3,"0");
+  openDlg(isNew?"Add person":a.name,`${ok?"":`<div class="status-line">Only supervisors and production can change the team list.</div>`}<fieldset ${ok?"":"disabled"}><legend>Person</legend>
+    <label class="f">ID<input id="k-code" value="${esc(a.code||nextCode)}"></label>
+    <label class="f wide">Name<input id="k-name" value="${esc(a.name)}"></label>
+    <label class="f">Department<select id="k-dept">${opts(DEPTS.map(d=>({v:d.code,l:d.name})),a.dept||$("a-dept").value)}</select></label>
+    <label class="f">Role<select id="k-role">${opts(ROLES,a.role||"Artist")}</select></label>
+    <label class="f">Status<select id="k-active">${opts([{v:"1",l:"Active"},{v:"0",l:"Inactive"}],a.active===false?"0":"1")}</select></label></fieldset>`,
+    `<button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn primary" data-a="save" ${ok?"":"disabled"}>${isNew?"Add person":"Save"}</button>`);
+  $("dlg-foot").onclick=async e=>{const b=e.target.closest("[data-a]")?.dataset.a;if(!b)return;if(b==="cancel")return dlg.close();
+    const v={code:fv("k-code").toUpperCase(),name:fv("k-name"),dept:fv("k-dept"),role:fv("k-role"),active:fv("k-active")==="1",updatedAt:Date.now()};
+    if(!v.name||!v.code){dlgMsg("ID and name are required.");return}
+    if(S.artists.some(x=>x.code===v.code&&x.id!==a.id)){dlgMsg("Another person already has that ID.");return}
+    try{if(isNew)await db.collection("artists").add(v);else await db.collection("artists").doc(a.id).update(v);dlg.close();toast("Saved")}catch(err){dlgMsg(errMsg(err))}};
+}
+
+/* ---------- export ---------- */
+function csv(rows){return rows.map(r=>r.map(c=>{const s=String(c??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(",")).join("\n")}
+async function exportAll(){
+  if(!downloads){toast("Downloads aren't available in this view");return}
+  const T=[["Section","Shot ID","Project","Department","Task","Artist","Priority","Complexity","Start","Original due","Revised due","Est hrs","Actual hrs","Progress %","Artist status","Supervisor status","Client status","Submissions","Revisions","First pass","Approved at","Spill reason","Spill source","Spill note","Downstream impact","Output link","Artist remarks","Supervisor remarks","Next action","Updated by","Updated at"]];
+  S.tasks.forEach(t=>T.push(["Task",t.shotId,projCode(t.project),t.dept,t.taskType,artName(t.artist),t.priority,t.complexity,t.startDate,t.dueOriginal,t.dueRevised,t.estHours,t.actHours,t.progress,t.artistStatus,t.reviewStatus,t.clientStatus,t.submissions,t.revisionCount,t.firstPass?"Yes":"",t.approvedAt,t.spillReason,t.spillSource,t.spillNote,t.impact,t.outputLink,t.remarks,t.supRemarks,t.nextAction,t.updatedBy,t.updatedAt?new Date(t.updatedAt).toISOString():""]));
+  T.push([]);T.push(["Section","ID","Type","Project","Shot","Department","Priority","Raised","Due","Owner","Status","Client confirmation","Description","Action","Resolution"]);
+  S.issues.forEach(i=>T.push(["Issue",i.code,i.type,projCode(i.project),i.shotId,i.dept,i.priority,i.raised,i.due,artName(i.owner),i.status,i.clientConfirm,i.description,i.action,i.resolution]));
+  T.push([]);T.push(["Section","Date","Department","Artist","Attendance","Project","Shot / task","Hours","Note","Saved by","Supervisor sign-off"]);
+  S.logs.forEach(l=>Object.entries(l.entries||{}).forEach(([aid,e])=>T.push(["Daily log",l.date,l.dept,artName(aid),e.attendance,projCode(e.project),e.shot,e.hours,e.note,e.by,l.signoff?l.signoff.by:""])));
+  try{await downloads.save({filename:`Digibricks production ${today()}.csv`,data:csv(T)});toast("Export ready")}catch(e){if(e&&e.code!=="declined")toast("Export failed: "+(e.message||e.code))}
+}
+
+/* ---------- wiring ---------- */
+function fillSelects(){
+  const keep=(id,html)=>{const el=$(id);const v=el.value;el.innerHTML=html;el.value=v;if(el.value!==v)el.value=""};
+  const dOpts=DEPTS.map(d=>({v:d.code,l:d.name}));
+  keep("t-dept",opts(dOpts,"","All departments"));keep("i-dept",opts(dOpts,"","All departments"));keep("a-dept",opts(dOpts,"","All departments"));
+  const pOpts=[...S.projects].sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(p=>({v:p.id,l:p.code+" · "+p.name}));
+  keep("t-project",opts(pOpts,"","All projects"));keep("ov-project",opts(S.projects.filter(p=>p.status!=="Delivered").map(p=>({v:p.id,l:p.code+" · "+p.name})),"","All active projects"));
+  keep("t-artist",opts([...S.artists].sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(a=>({v:a.id,l:a.name})),"","All artists"));
+  const ms=$("me-select");const cur=lsGet("dbh-me")||"";
+  ms.innerHTML=opts([...S.artists].filter(a=>a.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(a=>({v:a.id,l:`${a.name} · ${a.role} · ${a.dept}`})),cur,"Choose your name…");
+}
+function renderAll(){
+  fillSelects();
+  if(view==="overview")renderOverview();
+  if(view==="tasks")renderTasks();
+  if(view==="daily")renderDaily();
+  if(view==="issues")renderIssues();
+  if(view==="setup")renderSetup();
+}
+let rq=0;function scheduleRender(){cancelAnimationFrame(rq);rq=requestAnimationFrame(renderAll)}
+function setView(v){
+  view=v;document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
+  document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="view-"+v);
+  try{history.replaceState(null,"","#"+v)}catch(e){}
+  lsSet("dbh-view",v);renderAll();
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+["t-search","t-dept","t-project","t-artist","t-status"].forEach(id=>$(id).addEventListener("input",renderTasks));
+["i-type","i-dept","i-status"].forEach(id=>$(id).addEventListener("input",renderIssues));
+$("a-dept").addEventListener("input",renderSetup);
+$("ov-project").addEventListener("input",renderOverview);
+$("me-select").addEventListener("change",e=>{lsSet("dbh-me",e.target.value);dailyKey="";const m=me();if(m){$("d-dept").value=m.dept;toast(`Working as ${m.name} (${m.role})`)}renderAll()});
+$("d-date").addEventListener("change",()=>{subscribeLogs();renderAll()});
+$("d-dept").addEventListener("change",()=>{dailyKey="";delete $("d-signoff-btn").dataset.dirty;renderAll()});
+["d-verified","d-exceptions","d-realloc","d-signoff-notes"].forEach(id=>$(id).addEventListener("input",()=>$("d-signoff-btn").dataset.dirty="1"));
+$("d-body").addEventListener("input",e=>{const tr=e.target.closest("tr[data-artist]");if(tr)dirtyRows.add(tr.dataset.artist)});
+$("d-body").addEventListener("click",e=>{const b=e.target.closest("[data-save-log]");if(b)saveLogRow(b.dataset.saveLog)});
+$("d-signoff-btn").onclick=async()=>{
+  if(!$("d-verified").checked){toast("Tick 'Daily output verified' to sign off");return}
+  try{await writeLogPatch({signoff:{by:myName(),ts:Date.now(),verified:true,exceptions:$("d-exceptions").checked,realloc:$("d-realloc").value,notes:$("d-signoff-notes").value.trim()}});delete $("d-signoff-btn").dataset.dirty;toast("Day signed off")}catch(e){toast(errMsg(e))}
+};
+document.addEventListener("click",e=>{
+  const r=e.target.closest("[data-open]");
+  if(r){const [k,id]=r.dataset.open.split(/:(.+)/);
+    if(k==="t")openTask(S.tasks.find(t=>t.id===id));
+    if(k==="i")openIssue(S.issues.find(t=>t.id===id));
+    if(k==="p")openProject(S.projects.find(t=>t.id===id));
+    if(k==="a")openPerson(S.artists.find(t=>t.id===id));
+    return;}
+  const d=e.target.closest("#ov-depts tr[data-dept]");
+  if(d){$("t-dept").value=d.dataset.dept;$("t-status").value="open";setView("tasks")}
+});
+$("t-new").onclick=()=>openTask({dept:$("t-dept").value||undefined,project:$("t-project").value||undefined});
+$("t-bulk").onclick=openBulk;
+$("i-new").onclick=()=>openIssue();
+$("p-new").onclick=()=>openProject();
+$("a-new").onclick=()=>openPerson();
+$("ov-export").onclick=exportAll;
+$("i-type").innerHTML=opts(ISSUE_TYPES,"","All types");
+$("d-dept").innerHTML=opts(DEPTS.map(d=>({v:d.code,l:d.name})),"");
+$("d-date").value=today();
+$("today-label").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+
+function showConn(m){const c=$("conn");c.textContent=m;c.hidden=!m}
+
+/* ---------- boot ---------- */
+(function boot(){
+  const h=(location.hash||"").slice(1);const v=["overview","tasks","daily","issues","setup"].includes(h)?h:(lsGet("dbh-view")||"overview");
+  const m0=lsGet("dbh-me");
+  setView(["overview","tasks","daily","issues","setup"].includes(v)?v:"overview");
+  showConn("Connecting to the studio database…");
+  if(!window.claude||!window.claude.use){showConn("Open this page in Claude to connect to the shared production database.");return}
+  window.claude.use("downloads").then(d=>{downloads=d;if(!d)$("ov-export").hidden=true}).catch(()=>{$("ov-export").hidden=true});
+  window.claude.use("db").then(d=>{
+    if(!d){showConn("The shared database isn't available in this view. Sign in to Claude to see and update production data.");return}
+    db=d;
+    const timer=setTimeout(()=>{if(!Object.values(loaded).every(Boolean))showConn("Still waiting for the database. Data shown may be out of date.")},10000);
+    ["projects","artists","tasks","issues"].forEach(name=>{
+      db.collection(name).onSnapshot(snap=>{
+        S[name]=snap.docs.map(x=>({id:x.id,...x.data()}));
+        if(!snap.metadata.fromCache){loaded[name]=true;if(Object.values(loaded).every(Boolean)){clearTimeout(timer);showConn("")}}
+        if(name==="artists"&&m0&&!$("d-dept").dataset.init){const m=me();if(m){$("d-dept").value=m.dept;$("d-dept").dataset.init="1";dailyKey=""}}
+        scheduleRender();
+      },err=>{clearTimeout(timer);showConn(err.code==="revoked"?"Connection to the database was lost. Reload to reconnect.":"Could not load "+name+": "+err.message)});
+    });
+    subscribeLogs();
+  }).catch(()=>showConn("The shared database isn't available in this view."));
+})();
+</script>
+
+</body></html>

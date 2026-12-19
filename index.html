@@ -836,7 +836,7 @@ function showConn(m){const c=$("conn");c.textContent=m;c.hidden=!m}
   const m0=lsGet("dbh-me");
   setView(["overview","tasks","daily","issues","setup"].includes(v)?v:"overview");
   showConn("Connecting to the studio database…");
-  if(!window.claude||!window.claude.use){showConn("Open this page in Claude to connect to the shared production database.");return}
+  if(!window.claude||!window.claude.use){showConn("");return}
   window.claude.use("downloads").then(d=>{downloads=d;if(!d)$("ov-export").hidden=true}).catch(()=>{$("ov-export").hidden=true});
   window.claude.use("db").then(d=>{
     if(!d){showConn("The shared database isn't available in this view. Sign in to Claude to see and update production data.");return}
